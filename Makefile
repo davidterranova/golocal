@@ -17,13 +17,46 @@ LDFLAGS=-ldflags='-w -s -X github.com/davidterranova/golocal/cmd.Version=${VERSI
 BUILD_FLAGS=-a
 GOBUILD=go build
 
+# Docker multi-platform build configuration
+DOCKER_REPO=terranovadavid/golocal
+PLATFORMS=linux/amd64,linux/arm64
+
 # build
 .PHONY: build-docker
 build-docker:
 	docker build -t golocal:$(VERSION) .
 	docker tag golocal:$(VERSION) golocal:latest
-	docker tag golocal:latest terranovadavid/golocal:latest
-	docker push terranovadavid/golocal:latest
+	docker tag golocal:latest $(DOCKER_REPO):latest
+	docker push $(DOCKER_REPO):latest
+
+.PHONY: build-docker-multiarch
+build-docker-multiarch:
+	docker buildx create --use --name multiarch-builder --driver docker-container --bootstrap || true
+	docker buildx build \
+		--platform $(PLATFORMS) \
+		--tag $(DOCKER_REPO):$(VERSION) \
+		--tag $(DOCKER_REPO):latest \
+		--push \
+		.
+
+.PHONY: build-docker-multiarch-local
+build-docker-multiarch-local:
+	docker buildx create --use --name multiarch-builder --driver docker-container --bootstrap || true
+	docker buildx build \
+		--platform $(PLATFORMS) \
+		--tag $(DOCKER_REPO):$(VERSION) \
+		--tag $(DOCKER_REPO):latest \
+		--load \
+		.
+
+.PHONY: docker-setup-buildx
+docker-setup-buildx:
+	docker buildx create --use --name multiarch-builder --driver docker-container --bootstrap
+	docker buildx inspect --builder multiarch-builder
+
+.PHONY: docker-cleanup-buildx
+docker-cleanup-buildx:
+	docker buildx rm multiarch-builder || true
 
 .PHONY: build
 build: clean prepare

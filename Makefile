@@ -24,20 +24,23 @@ PLATFORMS=linux/amd64,linux/arm64
 # build
 .PHONY: build-docker
 build-docker:
-	docker build -t golocal:$(VERSION) .
-	docker tag golocal:$(VERSION) golocal:latest
-	docker tag golocal:latest $(DOCKER_REPO):latest
-	docker push $(DOCKER_REPO):latest
-
-.PHONY: build-docker-multiarch
-build-docker-multiarch:
 	docker buildx create --use --name multiarch-builder --driver docker-container --bootstrap || true
 	docker buildx build \
 		--platform $(PLATFORMS) \
+		--tag golocal:$(VERSION) \
+		--tag golocal:latest \
 		--tag $(DOCKER_REPO):$(VERSION) \
 		--tag $(DOCKER_REPO):latest \
 		--push \
 		.
+
+.PHONY: build-docker-single
+build-docker-single:
+	docker build -t golocal:$(VERSION) .
+	docker tag golocal:$(VERSION) golocal:latest
+	docker tag golocal:latest $(DOCKER_REPO):$(VERSION)
+	docker tag golocal:latest $(DOCKER_REPO):latest
+	docker push $(DOCKER_REPO):latest
 
 .PHONY: build-docker-multiarch-local
 build-docker-multiarch-local:
